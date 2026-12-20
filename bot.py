@@ -5,10 +5,16 @@ Posts:  morning adhkar (07:00) · dhikr of the day (11:30) · evening adhkar (af
 Needs env vars: TELEGRAM_BOT_TOKEN, CHANNEL_ID (e.g. @my_channel). DRY_RUN=1 to test without sending.
 """
 import json, math, os, sys, uuid, datetime as dt, urllib.request, html
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "content"))
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)                                    # library.py next to bot.py
+sys.path.insert(0, os.path.join(ROOT, "content"))           # ...or inside content/
 from library import DHIKR, HADITH
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+def image_path(name):
+    """Find an image in images/ or next to bot.py (works with either upload layout)."""
+    for p in (os.path.join(ROOT, "images", name), os.path.join(ROOT, name)):
+        if os.path.exists(p): return p
+    raise FileNotFoundError(name)
 TZ = dt.timezone(dt.timedelta(hours=3))          # Moscow (no daylight saving)
 LAT, LON = 55.7558, 37.6173                       # Moscow, for the Asr time
 STATE = os.path.join(ROOT, "state.json")
@@ -110,7 +116,7 @@ def main():
         print(f"{'[dry] ' if dry else ''}posting {name} ({when:%H:%M}) {img}")
         try:
             if dry: print(cap, "\n---")
-            else: send_photo(os.path.join(ROOT, "images", img), cap)
+            else: send_photo(image_path(img), cap)
         except Exception as e:
             print("FAILED:", e); failed = True; continue
         if not force: done.add(name); save()
